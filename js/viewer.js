@@ -106,7 +106,7 @@ export class Viewer {
     this.gMarks.innerHTML = this.marks.map(markSVG).join('');
   }
   renderItems() {
-    this.gItems.innerHTML = this.items.map((i) => itemSVG(i, this.U, i.id === this.selectedId, i.id === this.selectedId ? Math.max(this.opacity, 0.85) : this.opacity)).join('');
+    this.gItems.innerHTML = this.items.map((i) => itemSVG(i, this.U, i.id === this.selectedId, i.opacity ?? this.opacity)).join('');
   }
   select(id) { this.selectedId = id; this.renderItems(); }
 

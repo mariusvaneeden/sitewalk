@@ -810,6 +810,9 @@ async function openEditor(id) {
         <div class="inkpad-tools"><button class="btn" id="inkUndo"><svg class="ic sm"><use href="#i-undo"/></svg>Undo</button><button class="btn" id="inkClear">Clear</button><span class="muted small" style="align-self:center">Write with Apple Pencil or finger</span></div>
       </div>
       <div class="field"><button class="btn lock-item ${item.locked ? 'active' : ''}" id="edLock"><svg class="ic"><use href="#${item.locked ? 'i-lock' : 'i-unlock'}"/></svg><span>${item.locked ? 'Locked in place — tap to unlock' : 'Lock position'}</span></button></div>
+      <div class="field"><label>See-through for this item</label>
+        <div class="chips" id="edOpac">${[['Default', null], ['Solid', 1], ['70%', 0.7], ['45%', 0.45], ['25%', 0.25]].map(([n, v]) => { const on = (item.opacity ?? null) === v; return `<button class="chip ${on ? 'active' : ''}" data-iop="${v ?? ''}" style="${on ? 'background:#16181d' : ''}">${n}</button>`; }).join('')}</div>
+        <div class="muted small" style="margin-top:5px">Default follows the See-through setting in the toolbar.</div></div>
       <div class="field"><label>Size of this item</label>
         <div class="row"><input type="range" id="edScale" min="0.3" max="4" step="0.05" value="${item.scale || 1}"><span id="edScaleV" style="min-width:48px;text-align:right">${Math.round((item.scale || 1) * 100)}%</span><button class="btn" id="edScaleReset">Reset</button></div></div>
       <div class="field"><label>Typed note</label><textarea class="note" id="edNote" placeholder="Type, or tap the 🎤 on the keyboard to dictate">${esc(item.note || '')}</textarea></div>
@@ -837,6 +840,12 @@ async function openEditor(id) {
   const scl = $('#edScale', sh);
   scl.oninput = () => { item.scale = +scl.value; $('#edScaleV', sh).textContent = Math.round(item.scale * 100) + '%'; refreshPage(); };
   scl.onchange = save;
+  $('#edOpac', sh).onclick = (e) => {
+    const b = e.target.closest('[data-iop]'); if (!b) return;
+    item.opacity = b.dataset.iop === '' ? null : +b.dataset.iop;
+    $$('[data-iop]', sh).forEach((x) => { const on = x === b; x.classList.toggle('active', on); x.style.background = on ? '#16181d' : ''; });
+    save();
+  };
   $('#edLock', sh).onclick = () => {
     item.locked = !item.locked;
     const b = $('#edLock', sh);

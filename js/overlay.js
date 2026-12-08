@@ -90,7 +90,7 @@ export function itemSVG(item, U0, selected = false, opacity = 1) {
   const color = itemColor(item);
   const { x, y } = item;
   const U = U0 * (item.scale || 1);
-  let s = `<g data-item="${item.id}" style="color:${color}"${opacity < 1 ? ` opacity="${opacity}"` : ''}>`;
+  let s = `<g data-item="${item.id}" style="color:${color}"><g${opacity < 1 ? ` opacity="${opacity}"` : ''}>`;
   // generous invisible touch target (constant on-screen size, even for tiny symbols)
   s += `<circle cx="${x}" cy="${item.kind === 'note' ? y - U * 0.72 : y}" r="${U * 0.6}" fill="transparent" stroke="transparent" stroke-width="40" vector-effect="non-scaling-stroke"/>`;
   const r = U * 0.45;
@@ -127,6 +127,7 @@ export function itemSVG(item, U0, selected = false, opacity = 1) {
     s += `<path d="M${x},${y} L${x - r * 0.75},${cy + r * 0.66} A${r},${r} 0 1 1 ${x + r * 0.75},${cy + r * 0.66} Z" fill="${color}" stroke="#fff" stroke-width="${U * 0.06}" stroke-linejoin="round"/>`;
     s += `<text x="${x}" y="${cy}" text-anchor="middle" dominant-baseline="central" font-family="-apple-system,Helvetica,Arial,sans-serif" font-weight="700" font-size="${U * 0.36}" fill="#fff">${item.number}</text>`;
   }
+  s += '</g>';
   if (selected) {
     s += `<circle cx="${x}" cy="${item.kind === 'note' ? y - r * 1.6 : y}" r="${U * 0.85}" fill="none" stroke="#0a84ff" stroke-width="${U * 0.08}" stroke-dasharray="${U * 0.2} ${U * 0.12}"/>`;
   }
@@ -135,7 +136,7 @@ export function itemSVG(item, U0, selected = false, opacity = 1) {
 
 export function overlaySVG(W, H, marks, items, U, opts = {}) {
   const w = opts.width || W, h = opts.height || H;
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${w}" height="${h}">${marks.map(markSVG).join('')}${items.map((i) => itemSVG(i, U, false, opts.opacity ?? 1)).join('')}</svg>`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${w}" height="${h}">${marks.map(markSVG).join('')}${items.map((i) => itemSVG(i, U, false, i.opacity ?? opts.opacity ?? 1)).join('')}</svg>`;
 }
 
 export { esc };
