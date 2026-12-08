@@ -92,6 +92,10 @@ button { font: inherit; color: inherit; }
 .loading { position: absolute; left: 50%; top: 16px; transform: translateX(-50%); background: rgba(20,22,28,.82); color: #fff; padding: 6px 14px; border-radius: 99px; font-size: 13px; z-index: 4; }
 .mode-hint { position: absolute; left: 50%; bottom: calc(18px + var(--safe-bottom)); transform: translateX(-50%); background: rgba(20,22,28,.86); color: #fff; padding: 8px 16px; border-radius: 99px; font-size: 14px; z-index: 20; pointer-events: none; }
 
+.cam-retry { position: fixed; left: 50%; bottom: calc(70px + var(--safe-bottom)); transform: translateX(-50%); z-index: 40; min-height: 56px; padding: 0 26px; font-size: 18px; border-radius: 99px; box-shadow: var(--shadow); }
+.cam-retry .ic { width: 26px; height: 26px; }
+.cam-retry:active { transform: translateX(-50%) scale(.97); }
+
 /* ---------- side sheet ---------- */
 .sheet { position: absolute; right: 0; top: 0; bottom: 0; width: min(420px, 92vw); background: var(--panel); border-left: 1px solid var(--line); box-shadow: var(--shadow);
   transform: translateX(105%); transition: transform .22s ease; display: flex; flex-direction: column; z-index: 10; }

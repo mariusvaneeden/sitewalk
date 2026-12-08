@@ -407,6 +407,7 @@ function initViewer() {
 
 function setTool(t) {
   S.tool = t;
+  hideCamRetry();
   viewer.tool = t;
   $$('#toolbar .tool').forEach((b) => b.classList.toggle('active', b.dataset.tool === t));
   renderToolOptions();
@@ -547,12 +548,33 @@ function startCamera(pending) {
   const inp = $('#camInput');
   inp.value = '';
   inp.click();
+  // Safety net: if the camera did not open (the page never lost focus),
+  // offer a big button — a direct tap on it always opens the camera.
+  let opened = false;
+  const mark = () => { opened = true; hideCamRetry(); };
+  window.addEventListener('blur', mark, { once: true });
+  document.addEventListener('visibilitychange', mark, { once: true });
+  clearTimeout(startCamera._t);
+  startCamera._t = setTimeout(() => {
+    window.removeEventListener('blur', mark);
+    document.removeEventListener('visibilitychange', mark);
+    if (!opened && S.pendingCam === pending) showCamRetry(pending);
+  }, 1200);
 }
+function showCamRetry(pending) {
+  const b = $('#camRetry');
+  b.classList.remove('hidden');
+  b.onclick = () => { hideCamRetry(); S.pendingCam = pending; const inp = $('#camInput'); inp.value = ''; inp.click(); };
+  clearTimeout(showCamRetry._t);
+  showCamRetry._t = setTimeout(hideCamRetry, 10000);
+}
+function hideCamRetry() { $('#camRetry')?.classList.add('hidden'); }
 $('#camInput').addEventListener('change', (e) => onPhotos([...e.target.files], S.pendingCam));
 $('#libInput').addEventListener('change', (e) => onPhotos([...e.target.files], S.pendingCam));
 
 async function onPhotos(files, pending) {
   S.pendingCam = null;
+  hideCamRetry();
   if (!files.length || !pending || !S.project) return;
   $('#loading').textContent = 'Saving photo…';
   $('#loading').classList.remove('hidden');
