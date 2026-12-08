@@ -42,13 +42,16 @@ export class Viewer {
     this.eraserDot.className = 'eraser-dot';
     stage.append(this.eraserDot);
 
+    // Buttons/messages shown on top of the drawing (e.g. "Add PDF drawings")
+    // must get normal taps, so the drawing ignores touches on them.
+    const onUI = (e) => !!e.target.closest?.('.empty-stage, button, a, input');
     for (const ev of ['pointerdown', 'pointermove', 'pointerup', 'pointercancel']) {
-      stage.addEventListener(ev, (e) => this['on_' + ev](e), { passive: false });
+      stage.addEventListener(ev, (e) => { if (ev === 'pointerdown' && onUI(e)) return; this['on_' + ev](e); }, { passive: false });
     }
     stage.addEventListener('wheel', (e) => this.onWheel(e), { passive: false });
     // Block iOS native gestures / callouts on the stage
     for (const ev of ['gesturestart', 'gesturechange', 'touchstart', 'touchmove', 'contextmenu', 'selectstart']) {
-      stage.addEventListener(ev, (e) => e.preventDefault(), { passive: false });
+      stage.addEventListener(ev, (e) => { if (!onUI(e)) e.preventDefault(); }, { passive: false });
     }
     new ResizeObserver(() => { if (this.page && this._atFit) this.fit(); else if (this.page) this.setView(this.view.s, this.view.tx, this.view.ty); }).observe(stage);
   }
