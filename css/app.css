@@ -90,6 +90,9 @@ button { font: inherit; color: inherit; }
 .opac button { width: 29px; height: 26px; border-radius: 7px; border: 1px solid var(--line); background: #fff repeating-conic-gradient(#ddd 0 25%, #fff 0 50%) 0 0 / 10px 10px; padding: 3px; cursor: pointer; }
 .opac button i { display: block; width: 100%; height: 100%; border-radius: 4px; background: #d62828; }
 .opac button.active { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent); }
+.checkbtn { width: 60px; border: 1px solid var(--line); background: #fff; border-radius: 10px; padding: 5px 0 3px; display: flex; flex-direction: column; align-items: center; gap: 1px; font-size: 10px; cursor: pointer; }
+.checkbtn svg { width: 30px; height: 30px; }
+.checkbtn.active { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent); }
 .lockbtn { width: 46px; height: 34px; border-radius: 8px; border: 1px solid var(--line); background: #fff; display: grid; place-items: center; padding: 0; cursor: pointer; color: #3b4150; }
 .lockbtn.active { background: #16181d; color: #fff; border-color: #16181d; }
 .btn.lock-item { width: 100%; justify-content: center; }
@@ -247,9 +250,10 @@ input[type=range] { width: 100%; }
   .stepper button { width: 34px; } .opac { display: flex; } .opac button { width: 28px; height: 30px; }
   .lockbtn { width: 38px; height: 38px; }
   .quicksym { width: 46px; height: 46px; }
+  .checkbtn { width: 54px; }
   .quicksym svg { width: 36px; height: 36px; }
 
-  .mode-hint { bottom: calc(76px + var(--safe-bottom)); font-size: 13px; max-width: 92vw; text-align: center; white-space: normal; }
+  .mode-hint { bottom: auto; top: calc(112px + var(--safe-top)); font-size: 13px; max-width: 92vw; text-align: center; white-space: normal; }
   .stage .mode-hint { display: none; }
 
   .sheet { left: 0; right: 0; top: auto; width: auto; height: 78%; border-left: 0; border-top: 1px solid var(--line);

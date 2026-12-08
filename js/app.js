@@ -2,7 +2,7 @@ import * as pdfjsLib from '../vendor/pdfjs/pdf.min.mjs';
 import * as db from './db.js';
 import { Viewer } from './viewer.js';
 import { CATEGORIES, PRIORITIES, SYMBOLS, ISSUE_GROUPS, issueByLabel, symById, symbolSVG, catColor, catById, DEFAULT_SYMBOL_COLOR } from './symbols.js';
-import { PEN_COLORS, HL_COLORS, itemColor, esc } from './overlay.js';
+import { PEN_COLORS, HL_COLORS, itemColor, esc, CHECK_MARKS, checkGlyph, checkGlyphSVG } from './overlay.js';
 import { InkPad } from './inkpad.js';
 
 pdfjsLib.GlobalWorkerOptions.workerSrc = new URL('../vendor/pdfjs/pdf.worker.min.mjs', import.meta.url).href;
@@ -28,6 +28,7 @@ const S = {
   cur: null,                // { drawingId, page }
   tool: 'select',
   symbolId: 'cam-fixed',
+  checkMark: 'ok',
   recentSymbols: ['cam-fixed', 'cam-dome', 'card-reader', 'door-contact'],
   pen: { color: PEN_COLORS[0], size: 4 },
   hl: { color: HL_COLORS[0], size: 16 },
@@ -71,6 +72,7 @@ export function isFinding(it) {
 export function itemTitle(it) {
   if (it.kind === 'symbol') return symById(it.symbol)?.name || 'Symbol';
   if (it.kind === 'photo') return 'Photo';
+  if (it.kind === 'check') return ({ ok: 'Checked — OK', bad: 'Checked — Deficient', issue: 'Checked — Issue', verify: 'Checked — Verify' })[checkGlyph(it.category)];
   return 'Note';
 }
 
@@ -420,7 +422,8 @@ function setTool(t) {
   const hints = {
     photo: 'Tap the spot on the drawing where you are taking the photo',
     note: 'Tap the drawing to drop a note pin',
-    symbol: `Tap the drawing to place: ${symById(S.symbolId)?.name}`,
+    symbol: `Add a device not shown on the drawings: tap to place ${symById(S.symbolId)?.name}`,
+    check: 'Tap a device on the drawing to stamp it — tap the stamp later to add a photo or note',
     pen: S.settings.fingerDraw ? 'Draw with Pencil or finger' : 'Draw with Apple Pencil · fingers pan & zoom',
     hl: 'Highlight with Apple Pencil',
     eraser: 'Rub over a markup with Apple Pencil to erase it',
@@ -445,6 +448,13 @@ function renderToolOptions() {
       sizes.map((s, i) => `<button class="sizebtn ${s === conf.size ? 'active' : ''}" data-size="${s}"><i style="height:${[3, 6, 10][i]}px"></i></button>`).join('');
     $$('[data-color]', box).forEach((b) => b.onclick = () => { conf.color = b.dataset.color; saveToolPrefs(); renderToolOptions(); });
     $$('[data-size]', box).forEach((b) => b.onclick = () => { conf.size = +b.dataset.size; saveToolPrefs(); renderToolOptions(); });
+  } else if (t === 'check') {
+    const cols = { ok: '#1a7f37', bad: '#d62828', issue: '#e07b00', verify: '#0e7490' };
+    box.innerHTML = `<div class="opt-label">Stamp</div>` + CHECK_MARKS.map((m) => `
+      <button class="checkbtn ${S.checkMark === m.id ? 'active' : ''}" data-mark="${m.id}" title="${m.name}">
+        <svg viewBox="-50 -50 100 100"><circle r="40" fill="${cols[m.id]}"/>${checkGlyphSVG(m.id)}</svg><span>${m.name.replace(' / RFI', '')}</span></button>`).join('');
+    $$('[data-mark]', box).forEach((b) => b.onclick = () => { S.checkMark = b.dataset.mark; renderToolOptions(); });
+    addItemControls(box);
   } else if (t === 'symbol') {
     const recents = S.recentSymbols.slice(0, 5);
     box.innerHTML = `<div class="opt-label">Recent</div>` +
@@ -518,10 +528,10 @@ function chooseSymbol(id) {
 
 function symbolPalette() {
   const groups = [...new Set(SYMBOLS.map((s) => s.group))];
-  const c = openModal(`${modalHead('Symbols')}<div class="modal-body">` + groups.map((g) => `
+  const c = openModal(`${modalHead('Add a device not shown on the drawings')}<div class="modal-body">` + groups.map((g) => `
     <div class="sym-group"><h4>${g}</h4><div class="sym-grid">${SYMBOLS.filter((s) => s.group === g).map((s) => `
       <button class="sym-btn ${s.id === S.symbolId ? 'active' : ''}" data-sym="${s.id}">${symbolSVG(s, DEFAULT_SYMBOL_COLOR, 0, 46)}<span>${esc(s.name)}</span></button>`).join('')}
-    </div></div>`).join('') + `<p class="muted small">Tip: placed symbols are red by default. Give one a category (e.g. Existing Device) to colour-code it and add it to the findings.</p></div>`, { wide: true });
+    </div></div>`).join('') + `<p class="muted small">Use these when a device is installed on site but is not on the drawings. To mark a device that IS on the drawings as good or bad, use the Check tool instead. Devices are red until you give them a status.</p></div>`, { wide: true });
   $$('[data-sym]', c).forEach((b) => b.onclick = () => { closeModal(); chooseSymbol(b.dataset.sym); });
 }
 
@@ -537,7 +547,7 @@ $('#toolbar').addEventListener('click', (e) => {
 // ---------------------------------------------------------------- tapping on the drawing
 function handleTap({ x, y, itemId, inside }) {
   if (!S.cur) return;
-  if (itemId && (S.tool === 'select' || S.tool === 'photo' || S.tool === 'note' || S.tool === 'symbol')) {
+  if (itemId && (S.tool === 'select' || S.tool === 'photo' || S.tool === 'note' || S.tool === 'symbol' || S.tool === 'check')) {
     // tapping an existing item opens it (photo tool: add photo to it)
     if (S.tool === 'photo') return startCamera({ mode: 'add', itemId });
     return openEditor(itemId);
@@ -546,6 +556,12 @@ function handleTap({ x, y, itemId, inside }) {
   if (!inside) return;
   if (S.tool === 'photo') return startCamera({ mode: 'new', x, y, drawingId: S.cur.drawingId, page: S.cur.page });
   if (S.tool === 'note') return createItem({ kind: 'note', x, y }, { open: true });
+  if (S.tool === 'check') {
+    const m = CHECK_MARKS.find((c) => c.id === S.checkMark) || CHECK_MARKS[0];
+    createItem({ kind: 'check', x, y, category: m.cat }, { open: !!S.settings.openOnCheck });
+    if (!S.settings.openOnCheck) toast(`${m.name} — tap the stamp to add a photo or note`, 1600);
+    return;
+  }
   if (S.tool === 'symbol') {
     const sym = symById(S.symbolId);
     return createItem({ kind: 'symbol', symbol: S.symbolId, rotation: sym?.camera ? -90 : 0, fov: !!sym?.camera, x, y }, { open: !!S.settings.openOnSymbol });
@@ -1125,6 +1141,7 @@ function openMenu() {
     <div class="field"><label>New symbols get category</label>
       <div class="chips" id="mDefCat"><button class="chip ${!S.settings.defaultSymbolCategory ? 'active' : ''}" data-c="" style="${!S.settings.defaultSymbolCategory ? 'background:#16181d' : ''}">None</button>${CATEGORIES.filter((x) => ['existing', 'proposed', 'relocate'].includes(x.id)).map((x) => `<button class="chip ${S.settings.defaultSymbolCategory === x.id ? 'active' : ''}" data-c="${x.id}" style="${S.settings.defaultSymbolCategory === x.id ? `background:${x.color}` : ''}">${x.name}</button>`).join('')}</div></div>
     <label class="switch"><input type="checkbox" id="mAfterPhoto" ${S.settings.openAfterPhoto !== false ? 'checked' : ''}> Open details after taking a photo</label><br>
+    <label class="switch"><input type="checkbox" id="mOnCheck" ${S.settings.openOnCheck ? 'checked' : ''}> Open details after placing a check stamp</label><br>
     <label class="switch"><input type="checkbox" id="mOnSym" ${S.settings.openOnSymbol ? 'checked' : ''}> Open details after placing a symbol</label><br>
     <label class="switch"><input type="checkbox" id="mFinger" ${S.settings.fingerDraw ? 'checked' : ''}> Allow drawing with finger (when no Pencil)</label>
   </div>`);
@@ -1148,6 +1165,7 @@ function openMenu() {
   };
   $('#mAfterPhoto', c).onchange = (e) => setSetting('openAfterPhoto', e.target.checked);
   $('#mOnSym', c).onchange = (e) => setSetting('openOnSymbol', e.target.checked);
+  $('#mOnCheck', c).onchange = (e) => setSetting('openOnCheck', e.target.checked);
   $('#mFinger', c).onchange = (e) => { setSetting('fingerDraw', e.target.checked); viewer.fingerDraw = e.target.checked; };
 }
 function setSetting(k, v) { S.settings[k] = v; db.setSetting(k, v); }
@@ -1282,7 +1300,7 @@ window.visualViewport?.addEventListener('resize', () => setTimeout(resetPageScro
 document.addEventListener('visibilitychange', () => { if (!document.hidden) resetPageScroll(); });
 
 async function init() {
-  const keys = ['recentIssues', 'customIssues', 'preparedBy', 'company', 'fingerDraw', 'openAfterPhoto', 'openOnSymbol', 'defaultSymbolCategory', 'seenPalette'];
+  const keys = ['openOnCheck', 'recentIssues', 'customIssues', 'preparedBy', 'company', 'fingerDraw', 'openAfterPhoto', 'openOnSymbol', 'defaultSymbolCategory', 'seenPalette'];
   for (const k of keys) S.settings[k] = await db.getSetting(k, undefined);
   const rs = await db.getSetting('recentSymbols', null);
   if (Array.isArray(rs) && rs.length) { S.recentSymbols = rs.filter(symById); S.symbolId = S.recentSymbols[0] || S.symbolId; }

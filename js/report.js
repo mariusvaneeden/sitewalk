@@ -245,7 +245,7 @@ export async function buildReport(ctx, opts, progress = () => {}) {
 
       const details = [['Location', locLabel(f)]];
       if (f.issues?.length) details.push(['Issues', f.issues.join('\n')]);
-      details.push(['Type', f.kind === 'symbol' ? `Device — ${itemTitle(f)}` : f.kind === 'photo' ? 'Photo' : 'Note']);
+      details.push(['Type', f.kind === 'symbol' ? `Device added (not on drawings) — ${itemTitle(f)}` : f.kind === 'check' ? 'Device check' : f.kind === 'photo' ? 'Photo' : 'Note']);
       if (f.priority) details.push(['Priority', f.priority]);
       if (f.note) details.push(['Notes', f.note]);
       const W1 = 1700, W2 = Math.round(CONTENT_W_PX * 15) - W1;

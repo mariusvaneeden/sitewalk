@@ -53,6 +53,26 @@ const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<
 
 const CAMERA_GLYPH = `<path d="M-20 -9 h9 l4 -6 h14 l4 6 h9 a3 3 0 0 1 3 3 v21 a3 3 0 0 1 -3 3 h-40 a3 3 0 0 1 -3 -3 v-21 a3 3 0 0 1 3 -3 z" fill="#fff"/><circle cy="3" r="8" fill="currentColor"/><circle cy="3" r="4.5" fill="#fff"/>`;
 
+// Check stamps: the glyph follows the item's status
+export const CHECK_MARKS = [
+  { id: 'ok', name: 'OK', cat: 'existing' },
+  { id: 'bad', name: 'Deficient', cat: 'deficiency' },
+  { id: 'issue', name: 'Issue', cat: 'incomplete' },
+  { id: 'verify', name: 'Verify / RFI', cat: 'followup' },
+];
+export function checkGlyph(category) {
+  if (category === 'deficiency' || category === 'damaged' || category === 'lifesafety') return 'bad';
+  if (category === 'incomplete' || category === 'relocate') return 'issue';
+  if (category === 'followup' || category === 'observation' || !category) return 'verify';
+  return 'ok';
+}
+export function checkGlyphSVG(g) {
+  if (g === 'ok') return '<path d="M-22 2 L-7 17 L23 -15" fill="none" stroke="#fff" stroke-width="13" stroke-linecap="round" stroke-linejoin="round"/>';
+  if (g === 'bad') return '<path d="M-16 -16 L16 16 M16 -16 L-16 16" fill="none" stroke="#fff" stroke-width="13" stroke-linecap="round"/>';
+  if (g === 'issue') return '<path d="M0 -22 L0 4" stroke="#fff" stroke-width="13" stroke-linecap="round"/><circle cx="0" cy="20" r="7" fill="#fff"/>';
+  return '<text x="0" y="3" text-anchor="middle" dominant-baseline="central" font-family="-apple-system,Helvetica,Arial,sans-serif" font-weight="800" font-size="52" fill="#fff">?</text>';
+}
+
 export function itemColor(item) {
   if (item.kind === 'symbol') return item.category ? catColor(item.category) : DEFAULT_SYMBOL_COLOR;
   return item.category ? catColor(item.category) : NO_CATEGORY_COLOR;
@@ -87,6 +107,13 @@ export function itemSVG(item, U0, selected = false, opacity = 1) {
     s += `<g transform="translate(${x},${y}) scale(${U / 100})">${symbolMarkup(sym, rot)}</g>`;
     if (item.number && (item.category || item.note || item.photoIds?.length || item.ink?.strokes?.length)) {
       s += label(item.number, x + U * 0.42, y + U * 0.5, U, color);
+    }
+  } else if (item.kind === 'check') {
+    const rr = U * 0.42;
+    s += `<circle cx="${x}" cy="${y}" r="${rr}" fill="${color}" stroke="#fff" stroke-width="${U * 0.07}"/>`;
+    s += `<g transform="translate(${x},${y}) scale(${rr / 38})">${checkGlyphSVG(checkGlyph(item.category))}</g>`;
+    if (item.number && (item.note || item.photoIds?.length || item.ink?.strokes?.length || item.issues?.length)) {
+      s += label(item.number, x + rr * 0.8, y - rr * 1.0, U, color);
     }
   } else if (item.kind === 'photo') {
     s += `<circle cx="${x}" cy="${y}" r="${r * 1.35}" fill="transparent"/>`;
