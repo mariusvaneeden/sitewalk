@@ -74,8 +74,9 @@ export function itemTitle(it) {
   return 'Note';
 }
 
+const clean = (s) => (s ? String(s).replace(/[\u0000-\u001f]/g, '').trim() : '');
 export function pageLabel(d, p) {
-  return d.pageNames?.[p] || d.pageLabels?.[p - 1] || `Page ${p}`;
+  return clean(d.pageNames?.[p]) || clean(d.pageLabels?.[p - 1]) || `Page ${p}`;
 }
 function fullPageLabel(d, p) {
   const l = pageLabel(d, p);

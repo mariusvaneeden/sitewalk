@@ -4,7 +4,7 @@ import { markSVG, markPath, itemSVG, unitSize } from './overlay.js';
 
 const SVGNS = 'http://www.w3.org/2000/svg';
 const TAP_SLOP = 10;      // px of movement still counted as a tap
-const TAP_TIME = 600;     // ms
+const TAP_TIME = 1200;    // ms (generous: firm Pencil taps while walking)
 // pixel budget for the always-present base render (smaller on phones: less memory)
 const BASE_PIXELS = Math.min(screen.width, screen.height) < 600 ? 5e6 : 9e6;
 
