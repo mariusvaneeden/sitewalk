@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="SiteWalk">
+<meta name="theme-color" content="#f4f5f7">
+<title>SiteWalk</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="i-select" viewBox="0 0 24 24"><path d="M5 3l13 7.5-5.5 1.8L10 18z"/><path d="M12.5 12.3L17 19"/></symbol>
+    <symbol id="i-hand" viewBox="0 0 24 24"><path d="M8 13V5.5a1.5 1.5 0 0 1 3 0V12M11 11V4.5a1.5 1.5 0 0 1 3 0V12M14 11.5V6a1.5 1.5 0 0 1 3 0v6.5M17 10a1.5 1.5 0 0 1 3 0v4a7 7 0 0 1-7 7h-1.5a6 6 0 0 1-4.8-2.4L3.8 15a1.6 1.6 0 0 1 2.4-2.1L8 14.5"/></symbol>
+    <symbol id="i-camera" viewBox="0 0 24 24"><path d="M3 8.5A1.5 1.5 0 0 1 4.5 7H7l1.6-2.4h6.8L17 7h2.5A1.5 1.5 0 0 1 21 8.5v9a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 17.5z"/><circle cx="12" cy="12.6" r="3.6"/></symbol>
+    <symbol id="i-pin" viewBox="0 0 24 24"><path d="M12 21s-6.5-6.1-6.5-11a6.5 6.5 0 0 1 13 0c0 4.9-6.5 11-6.5 11z"/><path d="M9.5 9.5h5M9.5 12h3"/></symbol>
+    <symbol id="i-shapes" viewBox="0 0 24 24"><rect x="3" y="3" width="8" height="8" rx="1.5"/><circle cx="17" cy="7" r="4"/><path d="M7 13.5l4.5 7.5h-9z"/><path d="M14 14h7v7h-7z"/></symbol>
+    <symbol id="i-pen" viewBox="0 0 24 24"><path d="M15.5 4.5l4 4L8 20H4v-4z"/><path d="M13.5 6.5l4 4"/></symbol>
+    <symbol id="i-hl" viewBox="0 0 24 24"><path d="M14 4l6 6-8 8H8v-4z"/><path d="M8 14l-4 4v2h6l2-2"/></symbol>
+    <symbol id="i-eraser" viewBox="0 0 24 24"><path d="M8.5 20L3.8 15.3a1.5 1.5 0 0 1 0-2.1L13.2 3.8a1.5 1.5 0 0 1 2.1 0l4.9 4.9a1.5 1.5 0 0 1 0 2.1L11 20z"/><path d="M8.5 20H20M9 9l6 6"/></symbol>
+    <symbol id="i-undo" viewBox="0 0 24 24"><path d="M9 14L4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></symbol>
+    <symbol id="i-redo" viewBox="0 0 24 24"><path d="M15 14l5-5-5-5"/><path d="M20 9H9.5a5.5 5.5 0 0 0 0 11H13"/></symbol>
+    <symbol id="i-list" viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1"/><circle cx="4.5" cy="12" r="1"/><circle cx="4.5" cy="18" r="1"/></symbol>
+    <symbol id="i-doc" viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h6"/></symbol>
+    <symbol id="i-more" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.2"/><circle cx="12" cy="12" r="1.2"/><circle cx="19" cy="12" r="1.2"/></symbol>
+    <symbol id="i-left" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></symbol>
+    <symbol id="i-right" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></symbol>
+    <symbol id="i-down" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></symbol>
+    <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="i-fit" viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></symbol>
+    <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></symbol>
+    <symbol id="i-image" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="M21 16l-5-5-9 9"/></symbol>
+    <symbol id="i-rotate" viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.3-5.6"/><path d="M20 4v5h-5"/></symbol>
+  </defs>
+</svg>
+
+<!-- ============ PROJECTS ============ -->
+<section id="home" class="screen">
+  <header class="home-head">
+    <div class="brand"><img src="icons/icon-192.png" alt=""><span>SiteWalk</span></div>
+    <div class="spacer"></div>
+    <button class="btn" id="btnImport">Import backup</button>
+    <button class="btn primary" id="btnNewProject"><svg class="ic"><use href="#i-plus"/></svg>New project</button>
+  </header>
+  <main class="home-main">
+    <div id="projectList" class="project-grid"></div>
+    <p id="storageInfo" class="muted small center"></p>
+    <p id="installHint" class="hint hidden">For offline use and so your data is kept safe: tap <b>Share</b> → <b>Add to Home Screen</b>, then open SiteWalk from its icon.</p>
+  </main>
+</section>
+
+<!-- ============ WORKSPACE ============ -->
+<section id="work" class="screen hidden">
+  <header class="topbar">
+    <button class="btn ghost" id="btnHome"><svg class="ic"><use href="#i-left"/></svg><span class="lbl">Projects</span></button>
+    <div class="pagenav">
+      <button class="btn ghost iconbtn" id="btnPrev" aria-label="Previous page"><svg class="ic"><use href="#i-left"/></svg></button>
+      <button class="btn pagepick" id="btnPages"><span id="pageTitle">—</span><svg class="ic sm"><use href="#i-down"/></svg></button>
+      <button class="btn ghost iconbtn" id="btnNext" aria-label="Next page"><svg class="ic"><use href="#i-right"/></svg></button>
+    </div>
+    <div class="spacer"></div>
+    <button class="btn ghost iconbtn" id="btnUndo" aria-label="Undo"><svg class="ic"><use href="#i-undo"/></svg></button>
+    <button class="btn ghost iconbtn" id="btnRedo" aria-label="Redo"><svg class="ic"><use href="#i-redo"/></svg></button>
+    <button class="btn ghost iconbtn" id="btnFit" aria-label="Fit page"><svg class="ic"><use href="#i-fit"/></svg></button>
+    <button class="btn" id="btnFindings"><svg class="ic"><use href="#i-list"/></svg><span class="lbl">Findings</span> <span class="badge" id="findCount">0</span></button>
+    <button class="btn primary" id="btnReport"><svg class="ic"><use href="#i-doc"/></svg><span class="lbl">Report</span></button>
+    <button class="btn ghost iconbtn" id="btnMenu" aria-label="More"><svg class="ic"><use href="#i-more"/></svg></button>
+  </header>
+
+  <div class="work-body">
+    <nav class="toolbar" id="toolbar">
+      <button class="tool" data-tool="select" title="Select / move"><svg class="ic"><use href="#i-select"/></svg><span>Select</span></button>
+      <button class="tool" data-tool="photo" title="Photo"><svg class="ic"><use href="#i-camera"/></svg><span>Photo</span></button>
+      <button class="tool" data-tool="note" title="Note pin"><svg class="ic"><use href="#i-pin"/></svg><span>Note</span></button>
+      <button class="tool" data-tool="symbol" title="Symbols"><svg class="ic"><use href="#i-shapes"/></svg><span>Symbol</span></button>
+      <div class="tool-sep"></div>
+      <button class="tool" data-tool="pen" title="Pen"><svg class="ic"><use href="#i-pen"/></svg><span>Pen</span></button>
+      <button class="tool" data-tool="hl" title="Highlighter"><svg class="ic"><use href="#i-hl"/></svg><span>Highlight</span></button>
+      <button class="tool" data-tool="eraser" title="Eraser"><svg class="ic"><use href="#i-eraser"/></svg><span>Eraser</span></button>
+      <div class="tool-sep"></div>
+      <div id="toolOptions" class="tool-options"></div>
+    </nav>
+    <div id="stage" class="stage">
+      <div id="emptyStage" class="empty-stage hidden">
+        <p>No drawings in this project yet.</p>
+        <button class="btn primary" id="btnAddPdfEmpty"><svg class="ic"><use href="#i-plus"/></svg>Add PDF drawings</button>
+      </div>
+      <div id="loading" class="loading hidden">Loading…</div>
+    </div>
+    <aside id="sheet" class="sheet" aria-hidden="true"></aside>
+  </div>
+  <div id="modeHint" class="mode-hint hidden"></div>
+</section>
+
+<div id="toast" class="toast"></div>
+
+<!-- generic modal -->
+<div id="modal" class="modal hidden" role="dialog" aria-modal="true">
+  <div class="modal-card" id="modalCard"></div>
+</div>
+
+<!-- photo viewer -->
+<div id="photoView" class="photo-view hidden">
+  <img id="photoViewImg" alt="">
+  <div class="photo-view-bar">
+    <span id="photoViewCap"></span>
+    <div class="spacer"></div>
+    <button class="btn danger" id="photoViewDel"><svg class="ic"><use href="#i-trash"/></svg>Delete photo</button>
+    <button class="btn" id="photoViewClose">Close</button>
+  </div>
+</div>
+
+<input type="file" id="camInput" accept="image/*" capture="environment" class="vh">
+<input type="file" id="libInput" accept="image/*" multiple class="vh">
+<input type="file" id="pdfInput" accept="application/pdf,.pdf" multiple class="vh">
+<input type="file" id="zipInput" accept=".zip,.sitewalk,application/zip" class="vh">
+
+<script type="module" src="js/app.js"></script>
+</body>
+</html>
