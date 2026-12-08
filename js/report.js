@@ -50,7 +50,7 @@ async function flattenPage(ctx, d, p, maxSide = PHONE ? 2000 : 2600) {
   await page.render({ canvasContext: g, canvas: c, viewport: v }).promise;
   const on = (o) => o.drawingId === d.id && o.page === p;
   const U = unitSize(v1.width, v1.height, ctx.project.symbolScale || 1);
-  const svg = overlaySVG(v1.width, v1.height, ctx.marks.filter(on), ctx.items.filter(on), U, { width: c.width, height: c.height });
+  const svg = overlaySVG(v1.width, v1.height, ctx.marks.filter(on), ctx.items.filter(on), U, { width: c.width, height: c.height, opacity: ctx.project.symbolOpacity ?? 1 });
   const img = await svgImage(svg);
   g.drawImage(img, 0, 0, c.width, c.height);
   return { canvas: c, k, W: v1.width, H: v1.height, U };
@@ -73,7 +73,8 @@ function cropAround(flat, item, outW = 900, outH = 600) {
   const z = outW / sw;
   g.strokeStyle = '#0a84ff'; g.lineWidth = 5; g.setLineDash([14, 9]);
   g.beginPath();
-  g.arc((cx - sx) * z, (item.kind === 'note' ? (item.y * k - U * 0.72 * k) - sy : cy - sy) * z, U * 1.05 * k * z, 0, Math.PI * 2);
+  const Ui = U * (item.scale || 1);
+  g.arc((cx - sx) * z, (item.kind === 'note' ? (item.y * k - Ui * 0.72 * k) - sy : cy - sy) * z, Math.max(Ui * 1.05, U * 0.9) * k * z, 0, Math.PI * 2);
   g.stroke();
   g.setLineDash([]);
   g.strokeStyle = '#9ca3af'; g.lineWidth = 2; g.strokeRect(1, 1, outW - 2, outH - 2);

@@ -238,6 +238,8 @@ async function openProject(id) {
   $('#home').classList.add('hidden');
   $('#work').classList.remove('hidden');
   if (!viewer) initViewer();
+  viewer.opacity = project.symbolOpacity ?? 1;
+  viewer.lockAll = !!project.lockAll;
   viewer.setSymbolScale?.(project.symbolScale || 1);
   updateUndoButtons();
   updateFindCount();
@@ -397,6 +399,10 @@ function initViewer() {
       pushUndo({ t: 'delMarks', marks: gone });
       refreshPage();
     },
+    onLockedDrag: () => {
+      const now = Date.now();
+      if (now - (S._lockToast || 0) > 4000) { S._lockToast = now; toast(viewer.lockAll ? 'Items are locked — tap the lock in the toolbar to unlock' : 'This item is locked — open it to unlock', 2600); }
+    },
     onItemMoved: async (item, from) => {
       item.updatedAt = Date.now();
       await db.put('items', item);
@@ -446,9 +452,58 @@ function renderToolOptions() {
       `<button class="quicksym" id="moreSyms" title="All symbols"><svg class="ic"><use href="#i-plus"/></svg></button>`;
     $$('[data-sym]', box).forEach((b) => b.onclick = () => chooseSymbol(b.dataset.sym));
     $('#moreSyms', box).onclick = symbolPalette;
+    addItemControls(box);
+  } else if (t === 'select' && !matchMedia('(max-width: 640px)').matches) {
+    box.innerHTML = '';
+    addItemControls(box);
   } else {
     box.innerHTML = '';
   }
+}
+
+// Size and see-through controls for all placed symbols/pins in this project
+const SCALES = [0.35, 0.5, 0.65, 0.8, 1, 1.25, 1.5, 2, 2.5, 3, 4];
+const OPACITIES = [1, 0.7, 0.45, 0.25];
+function addItemControls(box) {
+  if (!S.project) return;
+  const sc = S.project.symbolScale || 1;
+  const op = S.project.symbolOpacity ?? 1;
+  const wrap = document.createElement('div');
+  wrap.className = 'item-ctrls';
+  wrap.innerHTML = `<div class="opt-label">Size</div>
+    <div class="stepper"><button data-step="-1" aria-label="Smaller">−</button><span>${Math.round(sc * 100)}%</span><button data-step="1" aria-label="Bigger">+</button></div>
+    <div class="opt-label">Lock all</div>
+    <button class="lockbtn ${S.project.lockAll ? 'active' : ''}" id="lockAllBtn" aria-label="${S.project.lockAll ? 'Unlock all items' : 'Lock all items'}"><svg class="ic"><use href="#${S.project.lockAll ? 'i-lock' : 'i-unlock'}"/></svg></button>
+    <div class="opt-label">See-through</div>
+    <div class="opac">${OPACITIES.map((o) => `<button class="${Math.abs(o - op) < 0.01 ? 'active' : ''}" data-op="${o}" aria-label="${Math.round(o * 100)}% solid"><i style="opacity:${o}"></i></button>`).join('')}</div>`;
+  box.append(wrap);
+  $$('[data-step]', wrap).forEach((b) => b.onclick = () => setSymbolScale(stepScale(sc, +b.dataset.step)));
+  $$('[data-op]', wrap).forEach((b) => b.onclick = () => setSymbolOpacity(+b.dataset.op));
+  $('#lockAllBtn', wrap).onclick = () => {
+    S.project.lockAll = !S.project.lockAll; touchProject();
+    viewer.lockAll = S.project.lockAll;
+    renderToolOptions();
+    toast(S.project.lockAll ? 'All items locked in place' : 'Items can be moved again', 1800);
+  };
+}
+function stepScale(cur, dir) {
+  let i = SCALES.findIndex((v) => v >= cur - 0.001);
+  if (i < 0) i = SCALES.length - 1;
+  if (dir > 0 && SCALES[i] <= cur + 0.001) i++;
+  else if (dir < 0) i--;
+  return SCALES[Math.max(0, Math.min(SCALES.length - 1, i))];
+}
+function setSymbolScale(v) {
+  S.project.symbolScale = v; touchProject();
+  viewer.setSymbolScale(v);
+  renderToolOptions();
+  toast(`Symbol size ${Math.round(v * 100)}%`, 1200);
+}
+function setSymbolOpacity(v) {
+  S.project.symbolOpacity = v; touchProject();
+  viewer.opacity = v; viewer.renderItems();
+  renderToolOptions();
+  toast(v === 1 ? 'Symbols solid' : `Symbols ${Math.round(v * 100)}% solid — drawing shows through`, 1600);
 }
 function saveToolPrefs() {
   db.setSetting('toolPrefs', { pen: S.pen, hl: S.hl });
@@ -727,7 +782,7 @@ async function openEditor(id) {
       <button class="btn primary" data-close-sheet>Done</button>
     </div>
     <div class="sheet-body">
-      <div class="loc">${esc(d ? fullPageLabel(d, item.page) : '')}</div>
+      <div class="loc">${esc(d ? fullPageLabel(d, item.page) : '')} · ${item.locked ? 'locked in place' : 'press and drag it on the drawing to move it'}</div>
       <div class="field"><label>Category</label><div class="chips" id="edCats">${CATEGORIES.map((c) => `
         <button class="chip ${item.category === c.id ? 'active' : ''}" data-cat="${c.id}" style="${item.category === c.id ? `background:${c.color}` : ''}"><span class="dot" style="background:${c.color}"></span>${esc(c.name)}</button>`).join('')}</div></div>
       <div class="field"><label>Priority</label><div class="chips" id="edPri">${PRIORITIES.map((p) => `
@@ -737,6 +792,9 @@ async function openEditor(id) {
         <div class="inkpad-wrap"><canvas class="inkpad" id="edInk"></canvas></div>
         <div class="inkpad-tools"><button class="btn" id="inkUndo"><svg class="ic sm"><use href="#i-undo"/></svg>Undo</button><button class="btn" id="inkClear">Clear</button><span class="muted small" style="align-self:center">Write with Apple Pencil or finger</span></div>
       </div>
+      <div class="field"><button class="btn lock-item ${item.locked ? 'active' : ''}" id="edLock"><svg class="ic"><use href="#${item.locked ? 'i-lock' : 'i-unlock'}"/></svg><span>${item.locked ? 'Locked in place — tap to unlock' : 'Lock position'}</span></button></div>
+      <div class="field"><label>Size of this item</label>
+        <div class="row"><input type="range" id="edScale" min="0.3" max="4" step="0.05" value="${item.scale || 1}"><span id="edScaleV" style="min-width:48px;text-align:right">${Math.round((item.scale || 1) * 100)}%</span><button class="btn" id="edScaleReset">Reset</button></div></div>
       <div class="field"><label>Typed note</label><textarea class="note" id="edNote" placeholder="Type, or tap the 🎤 on the keyboard to dictate">${esc(item.note || '')}</textarea></div>
       ${sym ? `
       <div class="field"><label>Symbol</label>
@@ -759,6 +817,18 @@ async function openEditor(id) {
     $('.sheet-head .badge', sh).style.background = itemColor(item);
     save();
   };
+  const scl = $('#edScale', sh);
+  scl.oninput = () => { item.scale = +scl.value; $('#edScaleV', sh).textContent = Math.round(item.scale * 100) + '%'; refreshPage(); };
+  scl.onchange = save;
+  $('#edLock', sh).onclick = () => {
+    item.locked = !item.locked;
+    const b = $('#edLock', sh);
+    b.classList.toggle('active', item.locked);
+    b.innerHTML = `<svg class="ic"><use href="#${item.locked ? 'i-lock' : 'i-unlock'}"/></svg><span>${item.locked ? 'Locked in place — tap to unlock' : 'Lock position'}</span>`;
+    save();
+    toast(item.locked ? `#${item.number} locked in place` : `#${item.number} can be moved`, 1500);
+  };
+  $('#edScaleReset', sh).onclick = () => { item.scale = 1; scl.value = 1; $('#edScaleV', sh).textContent = '100%'; refreshPage(); save(); };
   $('#edPri', sh).onclick = (e) => {
     const b = e.target.closest('[data-pri]'); if (!b) return;
     item.priority = item.priority === b.dataset.pri ? null : b.dataset.pri;
@@ -994,7 +1064,9 @@ function openMenu() {
       <button id="mBackup">Back up this project (.zip)</button>
     </div>
     <div class="field" style="margin-top:18px"><label>Symbol & pin size on drawings</label>
-      <div class="chips" id="mScale">${[['Small', 0.7], ['Medium', 1], ['Large', 1.4], ['X-Large', 2]].map(([n, v]) => `<button class="chip ${Math.abs(sc - v) < 0.01 ? 'active' : ''}" data-v="${v}" style="${Math.abs(sc - v) < 0.01 ? 'background:#16181d' : ''}">${n}</button>`).join('')}</div></div>
+      <div class="chips" id="mScale">${[['Tiny', 0.5], ['Small', 0.8], ['Normal', 1], ['Large', 1.5], ['X-Large', 2.5]].map(([n, v]) => `<button class="chip ${Math.abs(sc - v) < 0.01 ? 'active' : ''}" data-v="${v}" style="${Math.abs(sc - v) < 0.01 ? 'background:#16181d' : ''}">${n}</button>`).join('')}</div></div>
+    <div class="field"><label>See-through (lets the drawing show through symbols)</label>
+      <div class="chips" id="mOpac">${OPACITIES.map((v) => { const on = Math.abs((S.project.symbolOpacity ?? 1) - v) < 0.01; return `<button class="chip ${on ? 'active' : ''}" data-o="${v}" style="${on ? 'background:#16181d' : ''}">${v === 1 ? 'Solid' : Math.round(v * 100) + '%'}</button>`; }).join('')}</div></div>
     <div class="field"><label>New symbols get category</label>
       <div class="chips" id="mDefCat"><button class="chip ${!S.settings.defaultSymbolCategory ? 'active' : ''}" data-c="" style="${!S.settings.defaultSymbolCategory ? 'background:#16181d' : ''}">None</button>${CATEGORIES.filter((x) => ['existing', 'proposed', 'relocate'].includes(x.id)).map((x) => `<button class="chip ${S.settings.defaultSymbolCategory === x.id ? 'active' : ''}" data-c="${x.id}" style="${S.settings.defaultSymbolCategory === x.id ? `background:${x.color}` : ''}">${x.name}</button>`).join('')}</div></div>
     <label class="switch"><input type="checkbox" id="mAfterPhoto" ${S.settings.openAfterPhoto !== false ? 'checked' : ''}> Open details after taking a photo</label><br>
@@ -1008,9 +1080,12 @@ function openMenu() {
   $('#mBackup', c).onclick = () => { closeModal(); backupProject(S.project.id); };
   $('#mScale', c).onclick = (e) => {
     const b = e.target.closest('[data-v]'); if (!b) return;
-    S.project.symbolScale = +b.dataset.v; touchProject();
-    viewer.setSymbolScale(S.project.symbolScale);
+    setSymbolScale(+b.dataset.v);
     openMenu();
+  };
+  $('#mOpac', c).onclick = (e) => {
+    const b = e.target.closest('[data-o]'); if (!b) return;
+    setSymbolOpacity(+b.dataset.o); openMenu();
   };
   $('#mDefCat', c).onclick = (e) => {
     const b = e.target.closest('[data-c]'); if (!b) return;
@@ -1135,6 +1210,21 @@ document.addEventListener('keydown', (e) => {
   if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'z') { e.preventDefault(); e.shiftKey ? redo() : undo(); }
   if (e.key === 'Escape') { closeModal(); closeSheet(); }
 });
+
+// iPadOS can leave the page scrolled after the on-screen keyboard closes,
+// which pushes the top bar under the status bar (where the system blurs it).
+// The app never scrolls as a whole, so always snap it back.
+function resetPageScroll() {
+  if (window.scrollY || window.scrollX || document.documentElement.scrollTop || document.body.scrollTop) {
+    window.scrollTo(0, 0);
+    document.documentElement.scrollTop = 0;
+    document.body.scrollTop = 0;
+  }
+}
+document.addEventListener('focusout', () => setTimeout(resetPageScroll, 60));
+window.addEventListener('scroll', resetPageScroll, { passive: true });
+window.visualViewport?.addEventListener('resize', () => setTimeout(resetPageScroll, 60));
+document.addEventListener('visibilitychange', () => { if (!document.hidden) resetPageScroll(); });
 
 async function init() {
   const keys = ['preparedBy', 'company', 'fingerDraw', 'openAfterPhoto', 'openOnSymbol', 'defaultSymbolCategory', 'seenPalette'];

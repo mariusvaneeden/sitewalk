@@ -19,6 +19,8 @@ export class Viewer {
     this.items = [];
     this.selectedId = null;
     this.U = 20;
+    this.opacity = 1;
+    this.lockAll = false;
     this.view = { s: 1, tx: 0, ty: 0 };
     this.pointers = new Map();
     this.gesture = null;
@@ -104,7 +106,7 @@ export class Viewer {
     this.gMarks.innerHTML = this.marks.map(markSVG).join('');
   }
   renderItems() {
-    this.gItems.innerHTML = this.items.map((i) => itemSVG(i, this.U, i.id === this.selectedId)).join('');
+    this.gItems.innerHTML = this.items.map((i) => itemSVG(i, this.U, i.id === this.selectedId, i.id === this.selectedId ? Math.max(this.opacity, 0.85) : this.opacity)).join('');
   }
   select(id) { this.selectedId = id; this.renderItems(); }
 
@@ -227,9 +229,10 @@ export class Viewer {
     // single pointer: maybe tap, maybe drag item (select tool), else pan
     const g = { type: 'pan', id: e.pointerId, sx: e.clientX, sy: e.clientY, t: performance.now(),
       v0: { ...this.view }, itemId, moved: false, pointerType: e.pointerType };
-    if (itemId && this.tool === 'select') {
+    if (itemId && !this.isDrawTool()) {
       const it = this.items.find((i) => i.id === itemId);
-      if (it) { g.type = 'item'; g.item = it; g.ix = it.x; g.iy = it.y; }
+      if (it && !(it.locked || this.lockAll)) { g.type = 'item'; g.item = it; g.ix = it.x; g.iy = it.y; }
+      else if (it) g.lockedItem = true; // locked: a drag pans the drawing instead
     }
     this.gesture = g;
   }
@@ -247,7 +250,7 @@ export class Viewer {
     if (g.type === 'pinch') return this.pinchMove();
     if ((g.type === 'pan' || g.type === 'item') && g.id === e.pointerId) {
       const dx = e.clientX - g.sx, dy = e.clientY - g.sy;
-      if (!g.moved && Math.hypot(dx, dy) > TAP_SLOP) g.moved = true;
+      if (!g.moved && Math.hypot(dx, dy) > TAP_SLOP) { g.moved = true; if (g.lockedItem) this.hooks.onLockedDrag?.(); }
       if (!g.moved) return;
       if (g.type === 'item') {
         // long-press-free drag: item follows pointer

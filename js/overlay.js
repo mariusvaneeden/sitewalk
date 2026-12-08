@@ -45,7 +45,8 @@ export function markSVG(mark) {
 }
 
 export function unitSize(W, H, scale = 1) {
-  return (Math.max(W, H) / 45) * scale;
+  // ~same size as typical device symbols already on CAD drawings
+  return (Math.max(W, H) / 150) * scale;
 }
 
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
@@ -65,10 +66,13 @@ function label(n, x, y, U, color) {
   return `<g transform="translate(${x},${y})"><rect x="0" y="${-h / 2}" width="${w}" height="${h}" rx="${h / 2}" fill="#fff" stroke="${color}" stroke-width="${U * 0.05}"/><text x="${w / 2}" y="0" text-anchor="middle" dominant-baseline="central" font-family="-apple-system,Helvetica,Arial,sans-serif" font-weight="700" font-size="${fs}" fill="${color}">${t}</text></g>`;
 }
 
-export function itemSVG(item, U, selected = false) {
+export function itemSVG(item, U0, selected = false, opacity = 1) {
   const color = itemColor(item);
   const { x, y } = item;
-  let s = `<g data-item="${item.id}" style="color:${color}">`;
+  const U = U0 * (item.scale || 1);
+  let s = `<g data-item="${item.id}" style="color:${color}"${opacity < 1 ? ` opacity="${opacity}"` : ''}>`;
+  // generous invisible touch target (constant on-screen size, even for tiny symbols)
+  s += `<circle cx="${x}" cy="${item.kind === 'note' ? y - U * 0.72 : y}" r="${U * 0.6}" fill="transparent" stroke="transparent" stroke-width="40" vector-effect="non-scaling-stroke"/>`;
   const r = U * 0.45;
   if (item.kind === 'symbol') {
     const sym = symById(item.symbol);
@@ -104,7 +108,7 @@ export function itemSVG(item, U, selected = false) {
 
 export function overlaySVG(W, H, marks, items, U, opts = {}) {
   const w = opts.width || W, h = opts.height || H;
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${w}" height="${h}">${marks.map(markSVG).join('')}${items.map((i) => itemSVG(i, U)).join('')}</svg>`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${w}" height="${h}">${marks.map(markSVG).join('')}${items.map((i) => itemSVG(i, U, false, opts.opacity ?? 1)).join('')}</svg>`;
 }
 
 export { esc };
