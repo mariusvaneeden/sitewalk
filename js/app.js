@@ -1,7 +1,7 @@
 import * as pdfjsLib from '../vendor/pdfjs/pdf.min.mjs';
 import * as db from './db.js';
 import { Viewer } from './viewer.js';
-import { CATEGORIES, PRIORITIES, SYMBOLS, symById, symbolSVG, catColor, catById, DEFAULT_SYMBOL_COLOR } from './symbols.js';
+import { CATEGORIES, PRIORITIES, SYMBOLS, ISSUE_GROUPS, issueByLabel, symById, symbolSVG, catColor, catById, DEFAULT_SYMBOL_COLOR } from './symbols.js';
 import { PEN_COLORS, HL_COLORS, itemColor, esc } from './overlay.js';
 import { InkPad } from './inkpad.js';
 
@@ -65,7 +65,7 @@ function modeHint(text) {
 
 export function isFinding(it) {
   if (it.kind !== 'symbol') return true;
-  return !!(it.category || it.note || it.photoIds?.length || it.ink?.strokes?.length || it.priority);
+  return !!(it.category || it.issues?.length || it.note || it.photoIds?.length || it.ink?.strokes?.length || it.priority);
 }
 
 export function itemTitle(it) {
@@ -783,8 +783,9 @@ async function openEditor(id) {
     </div>
     <div class="sheet-body">
       <div class="loc">${esc(d ? fullPageLabel(d, item.page) : '')} · ${item.locked ? 'locked in place' : 'press and drag it on the drawing to move it'}</div>
-      <div class="field"><label>Category</label><div class="chips" id="edCats">${CATEGORIES.map((c) => `
+      <div class="field"><label>Status</label><div class="chips" id="edCats">${CATEGORIES.map((c) => `
         <button class="chip ${item.category === c.id ? 'active' : ''}" data-cat="${c.id}" style="${item.category === c.id ? `background:${c.color}` : ''}"><span class="dot" style="background:${c.color}"></span>${esc(c.name)}</button>`).join('')}</div></div>
+      <div class="field"><label>Issues <span class="muted" style="text-transform:none;letter-spacing:0;font-weight:500">— tap all that apply</span></label><div id="edIssues"></div></div>
       <div class="field"><label>Priority</label><div class="chips" id="edPri">${PRIORITIES.map((p) => `
         <button class="chip ${item.priority === p ? 'active' : ''}" data-pri="${p}" style="${item.priority === p ? 'background:#16181d' : ''}">${p}</button>`).join('')}</div></div>
       <div class="field"><label>Photos</label><div class="thumbs" id="edThumbs"></div></div>
@@ -829,6 +830,60 @@ async function openEditor(id) {
     toast(item.locked ? `#${item.number} locked in place` : `#${item.number} can be moved`, 1500);
   };
   $('#edScaleReset', sh).onclick = () => { item.scale = 1; scl.value = 1; $('#edScaleV', sh).textContent = '100%'; refreshPage(); save(); };
+  // ---- issues
+  const setCatChips = () => {
+    $$('[data-cat]', sh).forEach((x) => { const on = x.dataset.cat === item.category; x.classList.toggle('active', on); x.style.background = on ? catColor(x.dataset.cat) : ''; });
+    $('.sheet-head .badge', sh).style.background = itemColor(item);
+  };
+  const openGroups = new Set();
+  const renderIssues = () => {
+    const box = $('#edIssues', sh);
+    if (!box) return;
+    const sel = item.issues || [];
+    const chip = (label, extra = '') => `<button class="chip issue ${sel.includes(label) ? 'active' : ''}" data-issue="${esc(label)}">${esc(label)}${extra}</button>`;
+    const recent = (S.settings.recentIssues || []).filter((l) => !sel.includes(l)).slice(0, 6);
+    const custom = S.settings.customIssues || [];
+    let html = '';
+    if (sel.length) html += `<div class="chips issue-sel">${sel.map((l) => chip(l, ' ✕')).join('')}</div>`;
+    if (recent.length) html += `<div class="issue-sub">Recent</div><div class="chips">${recent.map((l) => chip(l)).join('')}</div>`;
+    const groups = [...ISSUE_GROUPS, ...(custom.length ? [{ name: 'My issues', custom: true, items: custom.map((label) => ({ label })) }] : [])];
+    html += groups.map((g) => {
+      const n = g.items.filter((i) => sel.includes(i.label)).length;
+      return `<details class="issue-group" data-g="${esc(g.name)}" ${openGroups.has(g.name) ? 'open' : ''}><summary>${esc(g.name)}${n ? ` <span class="badge">${n}</span>` : ''}</summary>
+        <div class="chips">${g.items.map((i) => chip(i.label) + (g.custom ? `<button class="chip-del" data-del-issue="${esc(i.label)}" aria-label="Remove ${esc(i.label)} from my list">✕</button>` : '')).join('')}</div></details>`;
+    }).join('');
+    html += `<div class="row issue-add"><input id="edNewIssue" placeholder="Add your own issue…" autocomplete="off"><button class="btn" id="edAddIssue">Add</button></div>`;
+    box.innerHTML = html;
+    $$('details', box).forEach((d) => d.addEventListener('toggle', () => { d.open ? openGroups.add(d.dataset.g) : openGroups.delete(d.dataset.g); }));
+    const add = () => {
+      const v = $('#edNewIssue', box).value.trim();
+      if (!v) return;
+      if (!issueByLabel(v) && !(S.settings.customIssues || []).includes(v)) setSetting('customIssues', [...(S.settings.customIssues || []), v]);
+      toggleIssue(v, true);
+    };
+    $('#edAddIssue', box).onclick = add;
+    $('#edNewIssue', box).addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); add(); } });
+  };
+  const toggleIssue = (label, forceOn = false) => {
+    const sel = item.issues || [];
+    const on = forceOn || !sel.includes(label);
+    item.issues = on ? [...new Set([...sel, label])] : sel.filter((l) => l !== label);
+    if (on) {
+      setSetting('recentIssues', [label, ...(S.settings.recentIssues || []).filter((l) => l !== label)].slice(0, 12));
+      const def = issueByLabel(label)?.cat;
+      if (!item.category && def) { item.category = def; setCatChips(); }
+    }
+    renderIssues();
+    save();
+  };
+  $('#edIssues', sh).addEventListener('click', (e) => {
+    const del = e.target.closest('[data-del-issue]');
+    if (del) { setSetting('customIssues', (S.settings.customIssues || []).filter((l) => l !== del.dataset.delIssue)); renderIssues(); return; }
+    const b = e.target.closest('[data-issue]');
+    if (b) toggleIssue(b.dataset.issue);
+  });
+  renderIssues();
+
   $('#edPri', sh).onclick = (e) => {
     const b = e.target.closest('[data-pri]'); if (!b) return;
     item.priority = item.priority === b.dataset.pri ? null : b.dataset.pri;
@@ -953,7 +1008,7 @@ async function openFindings() {
       lastKey = k;
     }
     const cat = catById(it.category);
-    const sub = [it.priority ? it.priority + ' priority' : '', it.note, it.ink?.strokes?.length ? '✍︎ handwritten note' : ''].filter(Boolean).join(' · ');
+    const sub = [(it.issues || []).join(', '), it.priority ? it.priority + ' priority' : '', it.note, it.ink?.strokes?.length ? '✍︎ handwritten note' : ''].filter(Boolean).join(' · ');
     html += `<div class="finding" data-id="${it.id}"><span class="num" style="background:${itemColor(it)}">${it.number}</span>
       <div class="body"><div class="title">${esc(cat?.name || itemTitle(it))}${cat && it.kind === 'symbol' ? ` · ${esc(itemTitle(it))}` : ''}</div><div class="sub">${esc(sub || (it.photoIds?.length ? '' : 'No details yet'))}</div></div>
       ${it.photoIds?.length ? `<img data-ph="${it.photoIds[0]}" alt="">` : ''}</div>`;
@@ -1227,7 +1282,7 @@ window.visualViewport?.addEventListener('resize', () => setTimeout(resetPageScro
 document.addEventListener('visibilitychange', () => { if (!document.hidden) resetPageScroll(); });
 
 async function init() {
-  const keys = ['preparedBy', 'company', 'fingerDraw', 'openAfterPhoto', 'openOnSymbol', 'defaultSymbolCategory', 'seenPalette'];
+  const keys = ['recentIssues', 'customIssues', 'preparedBy', 'company', 'fingerDraw', 'openAfterPhoto', 'openOnSymbol', 'defaultSymbolCategory', 'seenPalette'];
   for (const k of keys) S.settings[k] = await db.getSetting(k, undefined);
   const rs = await db.getSetting('recentSymbols', null);
   if (Array.isArray(rs) && rs.length) { S.recentSymbols = rs.filter(symById); S.symbolId = S.recentSymbols[0] || S.symbolId; }

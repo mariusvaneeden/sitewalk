@@ -192,7 +192,7 @@ export async function buildReport(ctx, opts, progress = () => {}) {
   const photoCount = items.reduce((n, i) => n + (i.photoIds?.length || 0), 0);
   body.push(para([run(`${findings.length} findings recorded`, { bold: true }), run(` · ${photoCount} photos · ${items.filter((i) => i.kind === 'symbol').length} devices marked on ${usedKeys.size} drawing page${usedKeys.size === 1 ? '' : 's'}`)], { after: 200 }));
 
-  const catRows = [['', 'Category', 'High', 'Medium', 'Low', 'Total']];
+  const catRows = [['', 'Status', 'High', 'Medium', 'Low', 'Total']];
   const cats = [...CATEGORIES, { id: null, name: 'Uncategorized', color: '#334155' }];
   for (const c of cats) {
     const list = findings.filter((f) => (f.category || null) === c.id);
@@ -210,11 +210,23 @@ export async function buildReport(ctx, opts, progress = () => {}) {
     body.push(table(catRows, [400, 3700, 1150, 1150, 1150, 1150], { header: true }));
   }
 
+  // issue summary (punch-list style counts)
+  const issueCounts = new Map();
+  for (const f of findings) for (const l of f.issues || []) issueCounts.set(l, (issueCounts.get(l) || 0) + 1);
+  if (issueCounts.size) {
+    body.push(para(run('Issue summary', { bold: true, size: 24 }), { before: 360, after: 120, keepNext: true }));
+    const rows = [['Issue', 'Count', 'Finding #']];
+    for (const [l, n] of [...issueCounts].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))) {
+      rows.push([l, String(n), findings.filter((f) => (f.issues || []).includes(l)).map((f) => f.number).join(', ')]);
+    }
+    body.push(table(rows, [5200, 1100, 4180], { header: true }));
+  }
+
   // findings index
   if (findings.length) {
     body.push(para(run('Index of findings', { bold: true, size: 24 }), { before: 360, after: 120, keepNext: true }));
-    const idx = [['#', 'Category', 'Item', 'Priority', 'Location']];
-    for (const f of findings) idx.push([String(f.number), catById(f.category)?.name || '—', itemTitle(f), f.priority || '—', locLabel(f)]);
+    const idx = [['#', 'Status', 'Issues / item', 'Priority', 'Location']];
+    for (const f of findings) idx.push([String(f.number), catById(f.category)?.name || '—', (f.issues || []).length ? f.issues.join(', ') : itemTitle(f), f.priority || '—', locLabel(f)]);
     body.push(table(idx, [600, 2200, 2300, 1100, 3880], { header: true }));
   }
 
@@ -232,6 +244,7 @@ export async function buildReport(ctx, opts, progress = () => {}) {
       ]));
 
       const details = [['Location', locLabel(f)]];
+      if (f.issues?.length) details.push(['Issues', f.issues.join('\n')]);
       details.push(['Type', f.kind === 'symbol' ? `Device — ${itemTitle(f)}` : f.kind === 'photo' ? 'Photo' : 'Note']);
       if (f.priority) details.push(['Priority', f.priority]);
       if (f.note) details.push(['Notes', f.note]);

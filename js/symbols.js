@@ -4,14 +4,58 @@
 
 export const CATEGORIES = [
   { id: 'deficiency', name: 'Deficiency', color: '#d62828' },
+  { id: 'incomplete', name: 'Incomplete / Not Installed', color: '#e07b00' },
+  { id: 'damaged', name: 'Damaged / Not Working', color: '#7f1d1d' },
+  { id: 'existing', name: 'Existing / Installed OK', color: '#1a7f37' },
+  { id: 'proposed', name: 'Proposed Device', color: '#8250df' },
+  { id: 'relocate', name: 'Remove / Relocate', color: '#8a5a00' },
   { id: 'recommendation', name: 'Recommendation', color: '#1f6feb' },
   { id: 'observation', name: 'Observation', color: '#57606a' },
-  { id: 'existing', name: 'Existing Device', color: '#1a7f37' },
-  { id: 'proposed', name: 'Proposed Device', color: '#8250df' },
-  { id: 'relocate', name: 'Remove / Relocate', color: '#c2410c' },
-  { id: 'lifesafety', name: 'Life Safety', color: '#be185d' },
+  { id: 'lifesafety', name: 'Life Safety / Code', color: '#be185d' },
   { id: 'followup', name: 'Follow-up / RFI', color: '#0e7490' },
 ];
+
+// Quick-pick issues for security site walks. `cat` is the status set
+// automatically when an issue is picked on an item that has no status yet.
+const I = (label, cat) => ({ label, cat });
+export const ISSUE_GROUPS = [
+  { name: 'Devices', items: [
+    I('Device installed', 'existing'), I('Missing device', 'incomplete'), I('Missing card reader', 'incomplete'),
+    I('Missing camera', 'incomplete'), I('Missing door position switch', 'incomplete'), I('Missing REX', 'incomplete'),
+    I('Missing electrified lock / strike', 'incomplete'), I('Missing intercom / call station', 'incomplete'),
+    I('Missing intrusion device', 'incomplete'), I('Wrong device type', 'deficiency'), I('Wrong location / height', 'deficiency'),
+    I('Device not mounted / loose', 'deficiency'), I('Device damaged', 'damaged'), I('Device not working / offline', 'damaged'),
+    I('Device not labeled', 'deficiency'),
+  ] },
+  { name: 'Infrastructure', items: [
+    I('Infrastructure installed', 'existing'), I('Missing backbox', 'incomplete'), I('Missing conduit', 'incomplete'),
+    I('Conduit not stubbed to ceiling', 'incomplete'), I('Missing pull string', 'incomplete'), I('Cable not pulled', 'incomplete'),
+    I('Cable not terminated', 'incomplete'), I('Cable not labeled', 'deficiency'), I('Missing service loop', 'deficiency'),
+    I('Cable not supported (J-hooks)', 'deficiency'), I('Missing firestopping', 'lifesafety'), I('Missing 120V power', 'incomplete'),
+    I('Missing power supply', 'incomplete'), I('Missing network drop', 'incomplete'), I('Missing grounding', 'deficiency'),
+  ] },
+  { name: 'Door hardware', items: [
+    I('Missing power transfer hinge', 'incomplete'), I('Door does not close / latch', 'deficiency'),
+    I('Hardware incompatible', 'deficiency'), I('Door propped / held open', 'deficiency'), I('Missing door closer', 'deficiency'),
+    I('Free egress concern', 'lifesafety'),
+  ] },
+  { name: 'Cameras & coverage', items: [
+    I('Camera view obstructed', 'deficiency'), I('Coverage gap', 'deficiency'), I('Poor lighting for camera', 'deficiency'),
+    I('Camera aimed incorrectly', 'deficiency'), I('Privacy concern', 'observation'),
+  ] },
+  { name: 'Telecom room / head-end', items: [
+    I('Rack / panel not installed', 'incomplete'), I('Missing UPS / battery backup', 'incomplete'), I('Room not secured', 'deficiency'),
+    I('Poor cable management', 'deficiency'), I('Panel not labeled', 'deficiency'), I('Missing drawings / as-builts at panel', 'deficiency'),
+  ] },
+  { name: 'General', items: [
+    I('Not per drawings', 'deficiency'), I('Ceiling not accessible', 'observation'), I('Coordination needed with other trade', 'followup'),
+    I('Work by others', 'observation'), I('Owner decision needed', 'followup'), I('Verify in field', 'followup'),
+  ] },
+];
+export const issueByLabel = (label) => {
+  for (const g of ISSUE_GROUPS) for (const i of g.items) if (i.label === label) return i;
+  return null;
+};
 export const NO_CATEGORY_COLOR = '#334155';
 export const DEFAULT_SYMBOL_COLOR = '#d62828';
 export const PRIORITIES = ['High', 'Medium', 'Low'];

@@ -124,6 +124,19 @@ button { font: inherit; color: inherit; }
 .chip { border: 1.5px solid var(--line); background: #fff; border-radius: 99px; padding: 7px 13px; font-size: 14px; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; }
 .chip .dot { width: 10px; height: 10px; border-radius: 50%; }
 .chip.active { color: #fff; border-color: transparent; }
+.chip.issue { font-size: 13.5px; padding: 6px 11px; }
+.chip.issue.active { background: #16181d; }
+.issue-sel { margin-bottom: 8px; }
+.issue-sub { font-size: 12px; color: var(--muted); margin: 6px 0 5px; }
+.issue-group { border: 1px solid var(--line); border-radius: 10px; margin-top: 7px; background: #fafbfc; }
+.issue-group summary { padding: 10px 12px; font-weight: 600; font-size: 14.5px; cursor: pointer; list-style: none; display: flex; align-items: center; gap: 6px; }
+.issue-group summary::-webkit-details-marker { display: none; }
+.issue-group summary::after { content: '›'; margin-left: auto; font-size: 20px; color: var(--muted); transition: transform .15s; }
+.issue-group[open] summary::after { transform: rotate(90deg); }
+.issue-group .chips { padding: 0 10px 10px; }
+.chip-del { border: 0; background: none; color: var(--muted); font-size: 13px; margin-left: -6px; padding: 4px; cursor: pointer; }
+.issue-add { margin-top: 9px; }
+.issue-add input { flex: 1; border: 1px solid var(--line); border-radius: 9px; padding: 9px 10px; font-size: 16px; min-width: 0; }
 textarea.note { width: 100%; min-height: 90px; border: 1px solid var(--line); border-radius: 10px; padding: 10px; resize: vertical; font-size: 15px; }
 .inkpad-wrap { border: 1px solid var(--line); border-radius: 10px; overflow: hidden; background: #fffef6; position: relative; }
 .inkpad { display: block; width: 100%; height: 190px; touch-action: none; background-image: linear-gradient(#e9e5cf 1px, transparent 1px); background-size: 100% 32px; background-position: 0 30px; }
